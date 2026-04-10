@@ -1,0 +1,27 @@
+# Virtual Environment
+venv/
+env/
+
+# Python caching
+__pycache__/
+*.pyc
+
+# Environment files
+.env
+
+# System files
+.DS_Store
+
+# Test / Vulnerable code zips
+*.zip
+test_repo/
+vulnerable_repo/
+
+# n8n / Agent Local Data
+.agent/
+n8n_data/
+nginx/certs/
+
+# IDE/Editor
+.vscode/
+.idea/

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DGX Spark VAPT Orchestrator</title>
+    <!-- Use Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <!-- Load Marked.js to beautifully render the Agent's Markdown output -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-grad-1: #0B0E14;
+            --bg-grad-2: #151A22;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent: #00F0FF;
+            --accent-hover: #00C3FF;
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* Ambient glowing orbs */
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.15;
+            animation: float 10s infinite alternate ease-in-out;
+        }
+        body::before { top: -100px; left: -100px; background: #00F0FF; }
+        body::after { bottom: -100px; right: -100px; background: #7000FF; animation-delay: 5s; }
+
+        @keyframes float {
+            0% { transform: translateY(0px) scale(1); }
+            100% { transform: translateY(30px) scale(1.1); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            font-weight: 700;
+            margin-top: 0;
+            font-size: 2rem;
+            background: linear-gradient(to right, #ffffff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #CBD5E1;
+        }
+
+        input[type="text"], input[type="password"], textarea {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: all 0.2s;
+        }
+
+        textarea {
+            font-family: 'Fira Code', monospace;
+            resize: vertical;
+            min-height: 200px;
+            font-size: 0.85rem;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+
+        button {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 240, 255, 0.3);
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 240, 255, 0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        /* Views */
+        #dashboard-view { display: none; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Markdown Styling inside glass panel */
+        .report-box {
+            margin-top: 2rem;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 1.5rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            display: none;
+            border: 1px dashed var(--glass-border);
+        }
+
+        .report-box h1, .report-box h2, .report-box h3 {
+            -webkit-text-fill-color: var(--text-main);
+            color: var(--text-main);
+            margin-top: 1.5rem;
+        }
+        .report-box pre {
+            background: rgba(255,255,255,0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 1. LOGIN VIEW -->
+        <div id="login-view" class="glass-panel">
+            <h1>Active Directory Login</h1>
+            <p class="subtitle">Secure Gateway to DGX Spark Agents</p>
+            
+            <div class="form-group">
+                <label>Username (AD Account)</label>
+                <input type="text" id="username" placeholder="e.g. admin" value="isha.pareek">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="••••••••" value="Isha@1510">
+            </div>
+            <button onclick="attemptLogin()">Authenticate</button>
+            <div id="login-err" style="color: #ff4d4f; margin-top: 1rem; font-size: 0.9rem;"></div>
+        </div>
+
+        <!-- 2. DASHBOARD VIEW -->
+        <div id="dashboard-view" class="glass-panel">
+            <h1>🛡️ VAPT Agent Dashboard</h1>
+            <p class="subtitle">Submit codebase to the Multi-Agent system</p>
+            
+            <div class="form-group">
+                <label>System Context</label>
+                <input type="text" id="vapt-context" placeholder="e.g., Node.js Express Backend API">
+            </div>
+            
+            <div class="form-group">
+                <label>Source Code (.zip Repository)</label>
+                <div style="border: 2px dashed var(--glass-border); padding: 2rem; border-radius: 10px; text-align: center; background: rgba(0,0,0,0.2);">
+                    <input type="file" id="vapt-file" accept=".zip" style="display:none;" onchange="document.getElementById('file-label').innerText = this.files[0].name;">
+                    <label for="vapt-file" style="cursor: pointer; color: var(--accent); font-size: 1.1rem; display: inline-block;">
+                        📁 Click to Select .zip Repository
+                    </label>
+                    <div id="file-label" style="margin-top: 10px; color: #fff; font-size: 0.9rem;">No file selected</div>
+                </div>
+            </div>
+            
+            <button onclick="runVAPT()" id="scan-btn">Run Multi-Agent Scan</button>
+            <div class="loading" id="scan-loading">Agents are analyzing... (This may take up to 60s)</div>
+
+            <div id="report-output" class="report-box"></div>
+        </div>
+    </div>
+
+    <script>
+        let jwtToken = "";
+
+        async function attemptLogin() {
+            const user = document.getElementById("username").value;
+            const pass = document.getElementById("password").value;
+            const errDiv = document.getElementById("login-err");
+            
+            errDiv.innerText = "";
+            
+            // FastAPI OAuth2 requires Form Data encoding
+            const formData = new URLSearchParams();
+            formData.append("username", user);
+            formData.append("password", pass);
+
+            try {
+                const res = await fetch("/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData
+                });
+                
+                if (!res.ok) {
+                    errDiv.innerText = "Active Directory authentication failed.";
+                    return;
+                }
+                
+                const data = await res.json();
+                jwtToken = data.access_token;
+                
+                // Switch Views
+                document.getElementById("login-view").style.display = "none";
+                document.getElementById("dashboard-view").style.display = "block";
+                
+            } catch (e) {
+                errDiv.innerText = "Network Error communicating with FastAPI.";
+            }
+        }
+
+        async function runVAPT() {
+            const context = document.getElementById("vapt-context").value;
+            const fileInput = document.getElementById("vapt-file");
+            
+            const btn = document.getElementById("scan-btn");
+            const load = document.getElementById("scan-loading");
+            const reportBox = document.getElementById("report-output");
+            
+            if (fileInput.files.length === 0) {
+                alert("Please upload a .zip file of your source code.");
+                return;
+            }
+
+            btn.style.display = "none";
+            load.style.display = "block";
+            reportBox.style.display = "none";
+
+            const formData = new FormData();
+            formData.append("context", context);
+            formData.append("file", fileInput.files[0]);
+
+            try {
+                const res = await fetch("/vapt/scan", {
+                    method: "POST",
+                    headers: { 
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
+                    body: formData
+                });
+
+                if (res.status === 401) {
+                    alert("Session expired. Please log in again.");
+                    window.location.reload();
+                    return;
+                }
+
+                const data = await res.json();
+                
+                // Render Markdown cleanly using marked.js
+                reportBox.innerHTML = marked.parse(data.report);
+                reportBox.style.display = "block";
+                
+            } catch (e) {
+                alert("Scan failed: " + e.message);
+            } finally {
+                btn.style.display = "block";
+                load.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>
